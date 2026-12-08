@@ -1,25 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../data/_data.dart';
+import '../../states/_states.dart';
 import '../../ui_kit/_ui_kit.dart';
 import '../_ui.dart';
 
-class CartScreen extends StatelessWidget {
-  CartScreen({super.key});
-  var cartItems = AppData.cartItems;
-  double taxes = 5.0;
+class CartScreen extends ConsumerWidget {
+  const CartScreen({super.key});
+  static const double taxes = 5.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(stickerProvider);
+    final notifier = ref.watch(stickerProvider.notifier);
+    final cart = state.cart;
     return Scaffold(
       appBar: _appBar(context),
       body: EmptyWrapper(
         title: "Empty cart",
-        isEmpty: cartItems.isEmpty,
-        child: _cartListView(context),
+        isEmpty: cart.isEmpty,
+        child: _cartListView(context, state, notifier, cart),
       ),
-      bottomNavigationBar: cartItems.isEmpty? const SizedBox.shrink() : _bottomAppBar(context),
+      bottomNavigationBar:
+          cart.isEmpty ? null : _bottomAppBar(context, notifier, state.subtotal),
     );
   }
 
@@ -32,20 +37,21 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  Widget _cartListView(BuildContext context) {
+  Widget _cartListView(
+    BuildContext context,
+    StickerState state,
+    StickerNotifier notifier,
+    List<Sticker> cart,
+  ) {
     return ListView.separated(
       padding: const EdgeInsets.all(30),
-      itemCount: cartItems.length,
+      itemCount: cart.length,
       itemBuilder: (_, index) {
-        final sticker = cartItems[index];
+        final sticker = cart[index];
         return Dismissible(
           direction: DismissDirection.endToStart,
-          onDismissed: (direction) {
-            if (direction == DismissDirection.endToStart) {
-              print('Удаляем');
-            }
-          },
-          key: UniqueKey(),
+          onDismissed: (_) => notifier.removeFromCart(sticker.id),
+          key: ValueKey(sticker.id),
           background: Row(
             children: [
               Container(
@@ -92,12 +98,8 @@ class CartScreen extends StatelessWidget {
                 Column(
                   children: [
                     CounterButton(
-                      onIncrementTap: () {
-                        print('Увеличить количество');
-                      },
-                      onDecrementTap: () {
-                        print('Уменьшить количество');
-                      },
+                      onIncrementTap: () => notifier.increaseQuantity(sticker.id),
+                      onDecrementTap: () => notifier.decreaseQuantity(sticker.id),
                       size: const Size(24, 24),
                       padding: 0,
                       label: Text(
@@ -106,7 +108,7 @@ class CartScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      "\$10",
+                      "\$${state.stickerPrice(sticker)}",
                       style: AppTextStyle.h2Style.copyWith(color: AppColor.accent),
                     )
                   ],
@@ -122,7 +124,11 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  Widget _bottomAppBar(BuildContext context) {
+  Widget _bottomAppBar(
+    BuildContext context,
+    StickerNotifier notifier,
+    double subtotal,
+  ) {
     return ClipRRect(
       borderRadius: const BorderRadius.only(
         topLeft: Radius.circular(30),
@@ -148,7 +154,7 @@ class CartScreen extends StatelessWidget {
                                 style: Theme.of(context).textTheme.headlineSmall,
                               ),
                               Text(
-                                "\$111",
+                                "\$$subtotal",
                                 style: Theme.of(context).textTheme.displayMedium,
                               ),
                             ],
@@ -165,7 +171,7 @@ class CartScreen extends StatelessWidget {
                                 style: Theme.of(context).textTheme.headlineSmall,
                               ),
                               Text(
-                                "\$${taxes}",
+                                "\$$taxes",
                                 style: Theme.of(context).textTheme.displayMedium,
                               ),
                             ],
@@ -185,7 +191,7 @@ class CartScreen extends StatelessWidget {
                                 style: Theme.of(context).textTheme.displayMedium,
                               ),
                               Text(
-                                "\$120.0",
+                                "\$${subtotal + taxes}",
                                 style: AppTextStyle.h2Style.copyWith(
                                   color: AppColor.accent,
                                 ),
@@ -200,7 +206,7 @@ class CartScreen extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 30),
                             child: ElevatedButton(
-                              onPressed: () {},
+                              onPressed: notifier.checkout,
                               child: const Text("Checkout"),
                             ),
                           ),
