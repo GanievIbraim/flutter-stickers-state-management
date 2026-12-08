@@ -1,36 +1,30 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import '../data/_data.dart';
-import '../ui/_ui.dart';
 
-class StickerState {
-  StickerState._();
-  static final _instance = StickerState._();
-  factory StickerState() => _instance;
-
+class StickerState extends ChangeNotifier {
   //Переменные
   List<StickerCategory> categories = AppData.categories;
   List<Sticker> stickers = AppData.stickers;
-  List<Sticker> stickersByCategory = AppData.stickers;
-  List<Sticker> cart = <Sticker>[];
-  List<Sticker> favorite = <Sticker>[];
   bool light = true;
+
+  List<Sticker> get stickersByCategory {
+    final type = categories.firstWhere((category) => category.isSelected).type;
+    return type == StickerType.all
+        ? stickers
+        : stickers.where((sticker) => sticker.type == type).toList();
+  }
+
+  List<Sticker> get cart => stickers.where((sticker) => sticker.cart).toList();
+  List<Sticker> get favorite =>
+      stickers.where((sticker) => sticker.favorite).toList();
 
   //Действия
   Future<void> onCategoryTap(StickerCategory category) async {
-    categories = categories.map((e) {
-      if (e.type == category.type) {
-        return e.copyWith(isSelected: true);
-      } else {
-        return e.copyWith(isSelected: false);
-      }
-    }).toList();
-
-    if (category.type == StickerType.all) {
-      stickersByCategory = stickers;
-    } else {
-      stickersByCategory = stickers.where((e) => e.type == category.type).toList();
-    }
+    categories = categories
+        .map((item) => item.copyWith(isSelected: item.type == category.type))
+        .toList();
+    notifyListeners();
   }
 
   Future<void> onIncreaseQuantityTap(int stickerId) async {
@@ -41,6 +35,7 @@ class StickerState {
         return e;
       }
     }).toList();
+    notifyListeners();
   }
 
   Future<void> onDecreaseQuantityTap(int stickerId) async {
@@ -51,6 +46,7 @@ class StickerState {
         return e;
       }
     }).toList();
+    notifyListeners();
   }
 
   Future<void> onAddToCartTap(int stickerId) async {
@@ -61,7 +57,7 @@ class StickerState {
         return e;
       }
     }).toList();
-    cart = stickers.where((e) => e.cart).toList();
+    notifyListeners();
   }
 
   Future<void> onRemoveFromCartTap(int stickerId) async {
@@ -72,22 +68,18 @@ class StickerState {
         return e;
       }
     }).toList();
-    cart = stickers.where((e) => e.cart).toList();
+    notifyListeners();
   }
 
   Future<void> onCheckOutTap() async {
-    Set<int> cartIds = <int>{};
-    for (var item in cart) {
-      cartIds.add(item.id);
-    }
     stickers = stickers.map((e) {
-      if (cartIds.contains(e.id)) {
+      if (e.cart) {
         return e.copyWith(cart: false, quantity: 1);
       } else {
         return e;
       }
     }).toList();
-    cart = stickers.where((e) => e.cart).toList();
+    notifyListeners();
   }
 
   Future<void> onAddRemoveFavoriteTap(int stickerId) async {
@@ -98,15 +90,13 @@ class StickerState {
         return e;
       }
     }).toList();
-    favorite = stickers.where((e) => e.favorite).toList();
+    notifyListeners();
   }
 
   void toggleTheme() {
     light = !light;
+    notifyListeners();
   }
-
-  //List<Sticker> get cart => stickers.where((e) => e.cart).toList();
-  //List<Sticker> get favorite => stickers.where((e) => e.favorite).toList();
 
   int getIndex(int stickerId) {
     int index = stickers.indexWhere((e) => e.id == stickerId);
