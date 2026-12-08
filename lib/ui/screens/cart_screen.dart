@@ -1,25 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_redux/flutter_redux.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:redux/redux.dart';
 
 import '../../data/_data.dart';
+import '../../states/_states.dart';
 import '../../ui_kit/_ui_kit.dart';
 import '../_ui.dart';
 
 class CartScreen extends StatelessWidget {
-  CartScreen({super.key});
-  var cartItems = AppData.cartItems;
-  double taxes = 5.0;
+  const CartScreen({super.key});
+  static const double taxes = 5.0;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: _appBar(context),
-      body: EmptyWrapper(
-        title: "Empty cart",
-        isEmpty: cartItems.isEmpty,
-        child: _cartListView(context),
-      ),
-      bottomNavigationBar: cartItems.isEmpty? const SizedBox.shrink() : _bottomAppBar(context),
+    return StoreBuilder<StickerState>(
+      builder: (context, store) {
+        final cart = store.state.cart;
+        return Scaffold(
+          appBar: _appBar(context),
+          body: EmptyWrapper(
+            title: "Empty cart",
+            isEmpty: cart.isEmpty,
+            child: _cartListView(context, store, cart),
+          ),
+          bottomNavigationBar: cart.isEmpty ? null : _bottomAppBar(context, store),
+        );
+      },
     );
   }
 
@@ -32,20 +39,16 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  Widget _cartListView(BuildContext context) {
+  Widget _cartListView(BuildContext context, Store<StickerState> store, List<Sticker> cart) {
     return ListView.separated(
       padding: const EdgeInsets.all(30),
-      itemCount: cartItems.length,
+      itemCount: cart.length,
       itemBuilder: (_, index) {
-        final sticker = cartItems[index];
+        final sticker = cart[index];
         return Dismissible(
           direction: DismissDirection.endToStart,
-          onDismissed: (direction) {
-            if (direction == DismissDirection.endToStart) {
-              print('Удаляем');
-            }
-          },
-          key: UniqueKey(),
+          onDismissed: (_) => store.dispatch(RemoveStickerFromCart(sticker.id)),
+          key: ValueKey(sticker.id),
           background: Row(
             children: [
               Container(
@@ -92,12 +95,8 @@ class CartScreen extends StatelessWidget {
                 Column(
                   children: [
                     CounterButton(
-                      onIncrementTap: () {
-                        print('Увеличить количество');
-                      },
-                      onDecrementTap: () {
-                        print('Уменьшить количество');
-                      },
+                      onIncrementTap: () => store.dispatch(IncreaseStickerQuantity(sticker.id)),
+                      onDecrementTap: () => store.dispatch(DecreaseStickerQuantity(sticker.id)),
                       size: const Size(24, 24),
                       padding: 0,
                       label: Text(
@@ -106,7 +105,7 @@ class CartScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      "\$10",
+                      "\$${store.state.stickerPrice(sticker)}",
                       style: AppTextStyle.h2Style.copyWith(color: AppColor.accent),
                     )
                   ],
@@ -122,7 +121,8 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  Widget _bottomAppBar(BuildContext context) {
+  Widget _bottomAppBar(BuildContext context, Store<StickerState> store) {
+    final subtotal = store.state.subtotal;
     return ClipRRect(
       borderRadius: const BorderRadius.only(
         topLeft: Radius.circular(30),
@@ -148,7 +148,7 @@ class CartScreen extends StatelessWidget {
                                 style: Theme.of(context).textTheme.headlineSmall,
                               ),
                               Text(
-                                "\$111",
+                                "\$$subtotal",
                                 style: Theme.of(context).textTheme.displayMedium,
                               ),
                             ],
@@ -165,7 +165,7 @@ class CartScreen extends StatelessWidget {
                                 style: Theme.of(context).textTheme.headlineSmall,
                               ),
                               Text(
-                                "\$${taxes}",
+                                "\$$taxes",
                                 style: Theme.of(context).textTheme.displayMedium,
                               ),
                             ],
@@ -185,7 +185,7 @@ class CartScreen extends StatelessWidget {
                                 style: Theme.of(context).textTheme.displayMedium,
                               ),
                               Text(
-                                "\$120.0",
+                                "\$${subtotal + taxes}",
                                 style: AppTextStyle.h2Style.copyWith(
                                   color: AppColor.accent,
                                 ),
@@ -200,7 +200,7 @@ class CartScreen extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 30),
                             child: ElevatedButton(
-                              onPressed: () {},
+                              onPressed: () => store.dispatch(const CheckoutCart()),
                               child: const Text("Checkout"),
                             ),
                           ),

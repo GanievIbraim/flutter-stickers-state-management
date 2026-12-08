@@ -1,23 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
+import 'package:flutter_redux/flutter_redux.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:redux/redux.dart';
 
 import '../../data/_data.dart';
+import '../../states/_states.dart';
 import '../../ui_kit/_ui_kit.dart';
 import '../widgets/_widgets.dart';
 
 class StickerDetail extends StatelessWidget {
-  StickerDetail({super.key});
-  final sticker = AppData.stickers[0];
+  const StickerDetail({super.key, required this.sticker});
+  final Sticker sticker;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: _appBar(context),
-      body: Center(child: Image.asset(sticker.image, scale: 2)),
-      floatingActionButton: _floatingActionButton(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endDocked,
-      bottomNavigationBar: _bottomAppBar(context),
+    return StoreBuilder<StickerState>(
+      builder: (context, store) {
+        final currentSticker = store.state.getStickerById(sticker.id);
+        return Scaffold(
+          appBar: _appBar(context),
+          body: Center(child: Image.asset(currentSticker.image, scale: 2)),
+          floatingActionButton: _floatingActionButton(store, currentSticker),
+          floatingActionButtonLocation: FloatingActionButtonLocation.endDocked,
+          bottomNavigationBar: _bottomAppBar(context, store, currentSticker),
+        );
+      },
     );
   }
 
@@ -35,16 +43,16 @@ class StickerDetail extends StatelessWidget {
     );
   }
 
-  Widget _floatingActionButton() {
+  Widget _floatingActionButton(Store<StickerState> store, Sticker sticker) {
     return FloatingActionButton(
       elevation: 0.0,
       backgroundColor: AppColor.accent,
-      onPressed: () {},
+      onPressed: () => store.dispatch(ToggleFavoriteSticker(sticker.id)),
       child: sticker.favorite ? const Icon(AppIcon.heart) : const Icon(AppIcon.outlinedHeart),
     );
   }
 
-  Widget _bottomAppBar(BuildContext context) {
+  Widget _bottomAppBar(BuildContext context, Store<StickerState> store, Sticker sticker) {
     return ClipRRect(
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(30),
@@ -76,9 +84,7 @@ class StickerDetail extends StatelessWidget {
                                   FontAwesomeIcons.solidStar,
                                   color: AppColor.yellow,
                                 ),
-                                onRatingUpdate: (rating) {
-                                  print('$rating');
-                                },
+                                onRatingUpdate: (_) {},
                               ),
                               const SizedBox(width: 15),
                               Text(
@@ -101,8 +107,8 @@ class StickerDetail extends StatelessWidget {
                                 style: Theme.of(context).textTheme.displayLarge?.copyWith(color: AppColor.accent),
                               ),
                               CounterButton(
-                                onIncrementTap: () {},
-                                onDecrementTap: () {},
+                                onIncrementTap: () => store.dispatch(IncreaseStickerQuantity(sticker.id)),
+                                onDecrementTap: () => store.dispatch(DecreaseStickerQuantity(sticker.id)),
                                 label: Text(
                                   sticker.quantity.toString(),
                                   style: Theme.of(context).textTheme.displayLarge,
@@ -127,7 +133,7 @@ class StickerDetail extends StatelessWidget {
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 30),
                               child: ElevatedButton(
-                                onPressed: () {},
+                                onPressed: () => store.dispatch(AddStickerToCart(sticker.id)),
                                 child: const Text("Add to cart"),
                               ),
                             ),

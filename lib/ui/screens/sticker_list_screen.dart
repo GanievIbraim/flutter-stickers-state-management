@@ -1,19 +1,23 @@
 import 'package:badges/badges.dart';
 import 'package:flutter/material.dart' hide Badge;
+import 'package:flutter_redux/flutter_redux.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:redux/redux.dart';
 import 'package:sun_stickers/ui/_ui.dart';
 
-import '../../data/_data.dart';
+import '../../states/_states.dart';
 import '../../ui_kit/_ui_kit.dart';
 
 class StickerList extends StatelessWidget {
-  StickerList({super.key});
-  var categories = AppData.categories;
-
+  const StickerList({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: _appBar(context),
+  Widget build(BuildContext context) {
+    return StoreBuilder<StickerState>(builder: _buildCatalog);
+  }
+
+  Widget _buildCatalog(BuildContext context, Store<StickerState> store) => Scaffold(
+        appBar: _appBar(context, store),
         body: Padding(
           padding: const EdgeInsets.all(20),
           child: SingleChildScrollView(
@@ -33,8 +37,8 @@ class StickerList extends StatelessWidget {
                   "Available for you",
                   style: Theme.of(context).textTheme.displaySmall,
                 ),
-                _categories(context),
-                StickerListView(stickers: AppData.stickers),
+                _categories(context, store),
+                StickerListView(stickers: store.state.stickersByCategory),
                 Padding(
                   padding: const EdgeInsets.only(top: 25, bottom: 5),
                   child: Row(
@@ -55,7 +59,7 @@ class StickerList extends StatelessWidget {
                   ),
                 ),
                 StickerListView(
-                  stickers: AppData.stickers,
+                  stickers: store.state.stickers,
                   isReversed: true,
                 ),
               ],
@@ -64,11 +68,11 @@ class StickerList extends StatelessWidget {
         ),
       );
 
-  PreferredSizeWidget _appBar(BuildContext context) {
+  PreferredSizeWidget _appBar(BuildContext context, Store<StickerState> store) {
     return AppBar(
       leading: IconButton(
         icon: const FaIcon(FontAwesomeIcons.dice),
-        onPressed: () {},
+        onPressed: () => store.dispatch(const ToggleTheme()),
       ),
       title: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -109,7 +113,8 @@ class StickerList extends StatelessWidget {
     );
   }
 
-  Widget _categories(BuildContext context) {
+  Widget _categories(BuildContext context, Store<StickerState> store) {
+    final categories = store.state.categories;
     return Padding(
       padding: const EdgeInsets.only(top: 8.0),
       child: SizedBox(
@@ -119,7 +124,7 @@ class StickerList extends StatelessWidget {
             itemBuilder: (_, index) {
               final category = categories[index];
               return GestureDetector(
-                onTap: () {},
+                onTap: () => store.dispatch(SelectStickerCategory(category.type)),
                 child: Container(
                   width: 100,
                   alignment: Alignment.center,
